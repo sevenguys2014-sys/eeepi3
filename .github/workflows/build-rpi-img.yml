@@ -1,0 +1,38 @@
+name: Build Raspberry Pi 3 A+ Image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-rpi-img:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build & image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross \
+            curl xz-utils parted dosfstools e2fsprogs
+
+      - name: Cross-compile PebbleOS 2.0 for ARM64 (Raspberry Pi 3 A+)
+        run: |
+          aarch64-linux-gnu-gcc -O2 -s -Wall -Wno-misleading-indentation -Isrc \
+            src/shell.c src/gfx.c src/art.c src/apps.c src/apps_extra.c \
+            -lm -o pebbleos-rpi-arm64
+          file pebbleos-rpi-arm64
+
+      - name: Inject PebbleOS into official Raspberry Pi OS Lite (64-bit)
+        run: |
+          chmod +x rpi/build-pi-image.sh
+          sudo ./rpi/build-pi-image.sh pebbleos-rpi-arm64 pebbleos-rpi3aplus.img
+          zip -9 pebbleos-rpi3aplus.img.zip pebbleos-rpi3aplus.img
+
+      - name: Upload flashable .img.zip for Raspberry Pi Imager
+        uses: actions/upload-artifact@v4
+        with:
+          name: pebbleos-rpi3aplus-img
+          path: pebbleos-rpi3aplus.img.zip
