@@ -1,0 +1,20 @@
+[Unit]
+Description=PebbleOS 2.0 Native Shell
+After=local-fs.target network-online.target systemd-udev-settle.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/pebbleos
+Environment=PEBBLE_DATA=/var/lib/pebbleos/data.img
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
